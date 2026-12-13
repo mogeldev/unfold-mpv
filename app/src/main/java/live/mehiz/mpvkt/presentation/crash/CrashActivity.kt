@@ -138,8 +138,13 @@ class CrashActivity : ComponentActivity() {
       } else {
         reader.readLines().forEach(logcat::appendLine)
       }
-      return logcat.toString()
+      return redactSecrets(logcat.toString())
     }
+
+    // Stream URLs carry the Jellyfin token (api_key=…); logs end up in public bug reports
+    private val SECRET = Regex("""(?i)(api_?key=|token=["']?)[^&\s"']+""")
+
+    fun redactSecrets(text: String): String = SECRET.replace(text, "$1<redacted>")
 
     fun collectDeviceInfo(): String = """
       App version: ${BuildConfig.VERSION_NAME} (${BuildConfig.GIT_SHA})

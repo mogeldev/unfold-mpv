@@ -537,7 +537,6 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
       for (suburi in subList) {
         val subfile = suburi.resolveUri(this) ?: continue
         val flag = if (subsToEnable.any { it == suburi }) "select" else "auto"
-        Log.v(TAG, "Adding subtitles from intent extras: $subfile")
         mpv.command("sub-add", subfile, flag)
       }
     }
