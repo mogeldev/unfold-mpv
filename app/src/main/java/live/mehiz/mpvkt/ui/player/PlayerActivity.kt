@@ -264,6 +264,13 @@ class PlayerActivity : AppCompatActivity() {
     super.finish()
   }
 
+  // finishAndRemoveTask() does not go through finish(): without this, an app that started the player gets no position
+  // back when it closes by itself (end of video, media stop button, notification)
+  override fun finishAndRemoveTask() {
+    setReturnIntent()
+    super.finishAndRemoveTask()
+  }
+
   override fun onStart() {
     super.onStart()
     WindowCompat.setDecorFitsSystemWindows(window, false)
