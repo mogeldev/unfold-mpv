@@ -24,8 +24,8 @@ android {
     applicationId = "io.github.mogeldev.unfoldmpv"
     minSdk = 24
     targetSdk = 36
-    versionCode = 15
-    versionName = "0.2.2"
+    versionCode = 16
+    versionName = "0.2.3"
 
     vectorDrawables {
       useSupportLibrary = true
