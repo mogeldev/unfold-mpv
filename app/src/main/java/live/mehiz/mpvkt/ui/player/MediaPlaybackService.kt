@@ -126,6 +126,9 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
   /** For apps that embed the player (e.g. to report progress to a media server); -1 before mpv is set up. */
   fun currentPositionMs(): Long = if (::mpv.isInitialized && mpv.isInitialized) positionMs else -1
 
+  /** For the same apps. */
+  fun isPaused(): Boolean = ::playerManager.isInitialized && playerManager.playback.paused.value
+
   private lateinit var mediaSession: MediaSessionCompat
   private var mediaThumbnail: Bitmap? = null
 

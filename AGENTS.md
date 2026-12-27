@@ -17,7 +17,7 @@ GitHub: `mogeldev/unfold-mpv`. Single `main` branch, history was squashed to one
 ## Embedding in Unfold (`player/`)
 - `player/` builds the same sources as `app/` as an Android library; unfold-jellyfin-player includes it as the git submodule `android/mpvkt` and starts `PlayerActivity` from its own WebView app.
 - Plugins and dependencies are duplicated in `player/build.gradle.kts`: change both when `app/build.gradle.kts` changes. Unfold takes all versions from `gradle/libs.versions.toml`.
-- Intent extras Unfold relies on, besides the mpv-android ones: `media_id` (key for the saved playback state) and `vid`/`aid`/`sid`/`position`, which win over the saved state. `MediaPlaybackService.currentPositionMs()` is read for progress reports.
+- Intent extras Unfold relies on, besides the mpv-android ones: `media_id` (key for the saved playback state) and `vid`/`aid`/`sid`/`position`, which win over the saved state. `MediaPlaybackService.currentPositionMs()` and `isPaused()` are read for progress reports.
 
 ## Build and checks
 - `./gradlew detekt assembleRelease` (JDK 21). Release APKs are unsigned; `preview` build type is debug-signed.
