@@ -465,6 +465,26 @@ class PlayerActivity : AppCompatActivity() {
     }
   }
 
+  // Remote or keyboard: with the controls hidden the D-pad seeks, pauses and brings up the controls;
+  // with the controls, a sheet or a panel open it moves the focus there (Compose)
+  override fun dispatchKeyEvent(event: KeyEvent): Boolean = when {
+    // past Compose, where Back first only takes the focus one level up instead of closing the sheet or panel
+    event.keyCode == KeyEvent.KEYCODE_BACK -> event.dispatch(this, window.decorView.keyDispatcherState, this)
+
+    service == null || event.keyCode !in DPAD_KEYS || viewModel.isOverlayShown -> super.dispatchKeyEvent(event)
+
+    else -> {
+      if (event.action == KeyEvent.ACTION_DOWN) onDpadDown(event)
+      true
+    }
+  }
+
+  private fun onDpadDown(event: KeyEvent) {
+    val handled = !viewModel.areControlsLocked.value && viewModel.handleDpad(event.keyCode, event.repeatCount)
+    val isSeek = event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+    if (!handled || !isSeek) viewModel.showControls()
+  }
+
   override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
     if (service == null) return super.onKeyDown(keyCode, event)
     when (keyCode) {
@@ -478,9 +498,8 @@ class PlayerActivity : AppCompatActivity() {
         viewModel.displayVolumeSlider()
       }
 
-      KeyEvent.KEYCODE_DPAD_RIGHT -> viewModel.handleLeftDoubleTap()
-
-      KeyEvent.KEYCODE_DPAD_LEFT -> viewModel.handleRightDoubleTap()
+      // nothing more to focus in this direction; mpv would seek
+      in DPAD_KEYS -> {}
 
       KeyEvent.KEYCODE_SPACE -> viewModel.pauseUnpause()
 
@@ -505,6 +524,15 @@ class PlayerActivity : AppCompatActivity() {
   companion object {
     // action of result intent
     private const val RESULT_INTENT = "live.mehiz.mpvkt.ui.player.PlayerActivity.result"
+
+    private val DPAD_KEYS = setOf(
+      KeyEvent.KEYCODE_DPAD_LEFT,
+      KeyEvent.KEYCODE_DPAD_RIGHT,
+      KeyEvent.KEYCODE_DPAD_UP,
+      KeyEvent.KEYCODE_DPAD_DOWN,
+      KeyEvent.KEYCODE_DPAD_CENTER,
+      KeyEvent.KEYCODE_ENTER,
+    )
   }
 }
 

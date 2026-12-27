@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
@@ -34,16 +35,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
@@ -74,6 +80,9 @@ fun PlayerSheet(
   }
   val maxHeight = LocalConfiguration.current.screenHeightDp.dp * .95f
 
+  val contentFocus = remember { FocusRequester() }
+  val inputModeManager = LocalInputModeManager.current
+
   var backgroundAlpha by remember { mutableFloatStateOf(0f) }
   val alpha by animateFloatAsState(
     backgroundAlpha,
@@ -90,6 +99,9 @@ fun PlayerSheet(
       positionalThreshold = { with(density) { 56.dp.toPx() } },
       velocityThreshold = { with(density) { 125.dp.toPx() } },
     )
+  }
+  val sheetScroll = remember(anchoredDraggableState) {
+    anchoredDraggableState.preUpPostDownNestedScrollConnection()
   }
   val internalOnDismissRequest = {
     if (anchoredDraggableState.currentValue == 0) {
@@ -125,10 +137,9 @@ fun PlayerSheet(
           indication = null,
           onClick = {},
         )
-        .nestedScroll(
-          remember(anchoredDraggableState) {
-            anchoredDraggableState.preUpPostDownNestedScrollConnection()
-          },
+        .then(
+          // moving the focus scrolls too, that must not drag the sheet
+          if (inputModeManager.inputMode == InputMode.Keyboard) Modifier else Modifier.nestedScroll(sheetScroll),
         )
         .then(modifier)
         .offset {
@@ -155,12 +166,19 @@ fun PlayerSheet(
           enabled = anchoredDraggableState.targetValue == 0,
           onBack = internalOnDismissRequest,
         )
-        content()
+        Box(Modifier.focusRequester(contentFocus).focusGroup(), propagateMinConstraints = true) { content() }
       },
     )
 
     LaunchedEffect(true) {
       backgroundAlpha = 0.5f
+    }
+
+    // Remote or keyboard: start on the first entry, else the first key press lands on the background,
+    // which closes the sheet
+    LaunchedEffect(true) {
+      withFrameNanos {} // lazy lists have their entries after the first frame
+      if (inputModeManager.inputMode == InputMode.Keyboard) contentFocus.requestFocus()
     }
 
     LaunchedEffect(anchoredDraggableState) {

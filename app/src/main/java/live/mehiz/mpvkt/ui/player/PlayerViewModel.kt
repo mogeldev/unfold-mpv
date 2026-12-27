@@ -1,6 +1,7 @@
 package live.mehiz.mpvkt.ui.player
 
 import android.util.Log
+import android.view.KeyEvent
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -108,6 +109,9 @@ class PlayerViewModel(
   val playerUpdate = MutableStateFlow<PlayerUpdates>(PlayerUpdates.None)
   val sheetShown = MutableStateFlow(Sheets.None)
   val panelShown = MutableStateFlow(Panels.None)
+
+  val isOverlayShown
+    get() = controlsShown.value || sheetShown.value != Sheets.None || panelShown.value != Panels.None
 
   fun showControls() {
     if (sheetShown.value != Sheets.None || panelShown.value != Panels.None) return
@@ -232,6 +236,23 @@ class PlayerViewModel(
     afterSeek()
   }
 
+  /** D-pad of a remote or keyboard on the video or the seek bar; false for keys that do nothing there. */
+  fun handleDpad(keyCode: Int, repeatCount: Int): Boolean {
+    when (keyCode) {
+      KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> if (repeatCount % DPAD_REPEATS_PER_SEEK == 0) {
+        val forwards = keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+        if (isSeekingForwards.value != forwards) updateSeekAmount(0)
+        if (forwards) rightSeek() else leftSeek()
+        if (doubleTapSeekAmount.value != 0) showSeekBar() // hidden again by GestureHandler once the amount is reset
+      }
+
+      KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (repeatCount == 0) pauseUnpause()
+
+      else -> return false
+    }
+    return true
+  }
+
   private fun runGesture(gesture: SingleActionGesture, seek: () -> Unit, key: CustomKeyCodes) {
     when (gesture) {
       SingleActionGesture.Seek -> seek()
@@ -314,6 +335,9 @@ class PlayerViewModel(
     data class SoftwareKeyboard(val action: KeyboardAction) : Event
   }
 }
+
+// a held key repeats about 20 times per second, too fast for seeking in a stream
+private const val DPAD_REPEATS_PER_SEEK = 4
 
 fun Float.normalize(inMin: Float, inMax: Float, outMin: Float, outMax: Float): Float =
   (this - inMin) * (outMax - outMin) / (inMax - inMin) + outMin

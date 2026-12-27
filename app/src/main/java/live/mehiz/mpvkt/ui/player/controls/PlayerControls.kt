@@ -20,6 +20,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -44,9 +46,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -172,6 +182,10 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
       ConstraintLayout(
         modifier = modifier
           .fillMaxSize()
+          .onPreviewKeyEvent {
+            resetControls = !resetControls // moving the focus keeps the controls open
+            false
+          }
           .background(
             Brush.verticalGradient(
               Pair(0f, Color.Black),
@@ -401,6 +415,13 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
           val invertDuration by playerPreferences.invertDuration.collectAsState()
           val readAhead by playback.readAhead.collectAsState()
           val preciseSeeking by playerPreferences.preciseSeeking.collectAsState()
+          // Remote or keyboard: the focus starts here, so left/right/OK do the same as with the controls hidden
+          val seekbarFocus = remember { FocusRequester() }
+          val seekbarInteraction = remember { MutableInteractionSource() }
+          val inputMode = LocalInputModeManager.current
+          LaunchedEffect(controlsShown) {
+            if (controlsShown && inputMode.inputMode == InputMode.Keyboard) seekbarFocus.requestFocus()
+          }
           SeekbarWithTimers(
             position = position.toFloat(),
             duration = duration.toFloat(),
@@ -414,6 +435,15 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
             durationTimerOnCLick = { playerPreferences.invertDuration.set(!invertDuration) },
             positionTimerOnClick = {},
             chapters = chapters,
+            modifier = Modifier
+              .focusRequester(seekbarFocus)
+              .onKeyEvent {
+                it.type == KeyEventType.KeyDown &&
+                  viewModel.handleDpad(it.nativeKeyEvent.keyCode, it.nativeKeyEvent.repeatCount)
+              }
+              .clip(CircleShape)
+              .indication(seekbarInteraction, ripple())
+              .focusable(interactionSource = seekbarInteraction),
           )
         }
         val mediaTitle by playback.mediaTitle.collectAsState()
