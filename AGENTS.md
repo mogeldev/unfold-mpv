@@ -20,7 +20,7 @@ GitHub: `mogeldev/unfold-mpv`. Single `main` branch, history was squashed to one
 - Intent extras Unfold relies on, besides the mpv-android ones: `media_id` (key for the saved playback state) and `vid`/`aid`/`sid`/`position`, which win over the saved state. `MediaPlaybackService.currentPositionMs()` and `isPaused()` are read for progress reports.
 
 ## Build and checks
-- `./gradlew detekt assembleRelease` (JDK 21). Release APKs are unsigned; `preview` build type is debug-signed.
+- `./gradlew detekt assembleRelease` (JDK 21). Release APKs are signed only if the Gradle property `unfold-mpv.keystore` names the key's properties file (outside the repo); `preview` build type is debug-signed.
 - The Android SDK on the dev machine is at `D:\Android\Sdk`, but the `ANDROID_HOME` environment variable points to a missing folder: set `ANDROID_HOME=D:\Android\Sdk` for the build (or put `sdk.dir` in `local.properties`). An emulator (`scda_x64`) is available for testing. CI (`.github/workflows/build.yml`) runs the same command on every push to `main`; it does not publish releases.
 
 ## Git and README

@@ -50,7 +50,7 @@ Requires JDK 21 and the Android SDK (`ANDROID_HOME` or `sdk.dir` in `local.prope
 ./gradlew detekt assembleRelease
 ```
 
-- `release`: minified, unsigned APKs per ABI (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) plus a universal one, in `app/build/outputs/apk/release/`
+- `release`: minified APKs per ABI (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) plus a universal one, in `app/build/outputs/apk/release/`. Unsigned, unless the Gradle property `unfold-mpv.keystore` (in `~/.gradle/gradle.properties`) names a file with `storeFile` (relative to that file), `storePassword`, `keyAlias` and `keyPassword`
 - `preview`: like release, but debug-signed and installable next to it (`.preview`)
 - `debug`: `.debug`, not minified
 

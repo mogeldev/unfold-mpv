@@ -3,6 +3,7 @@ import dev.detekt.gradle.Detekt
 import org.apache.commons.io.output.ByteArrayOutputStream
 import org.gradle.kotlin.dsl.aboutLibraries
 import org.gradle.process.ExecOperations
+import java.util.Properties
 import javax.inject.Inject
 
 plugins {
@@ -24,8 +25,8 @@ android {
     applicationId = "io.github.mogeldev.unfoldmpv"
     minSdk = 24
     targetSdk = 36
-    versionCode = 16
-    versionName = "0.2.3"
+    versionCode = 17
+    versionName = "0.2.4"
 
     vectorDrawables {
       useSupportLibrary = true
@@ -43,8 +44,21 @@ android {
     }
   }
 
+  // The Gradle property unfold-mpv.keystore names a properties file outside the repo;
+  // without it release APKs stay unsigned
+  providers.gradleProperty("unfold-mpv.keystore").orNull?.let { file(it) }?.let { keystoreFile ->
+    signingConfigs.create("release") {
+      val p = Properties().apply { keystoreFile.inputStream().use { load(it) } }
+      storeFile = keystoreFile.resolveSibling(p.getValue("storeFile") as String)
+      storePassword = p.getValue("storePassword") as String
+      keyAlias = p.getValue("keyAlias") as String
+      keyPassword = p.getValue("keyPassword") as String
+    }
+  }
+
   buildTypes {
     named("release") {
+      signingConfig = signingConfigs.findByName("release")
       isMinifyEnabled = true
       isShrinkResources = false
       proguardFiles(
